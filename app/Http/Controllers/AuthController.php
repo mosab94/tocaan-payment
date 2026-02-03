@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Http\Controllers\Controller;
 use Illuminate\Http\Request;
+use App\Http\Resources\UserResource;
 
 /**
  * @group Authentication
@@ -41,16 +42,20 @@ class AuthController extends Controller
     }
 
     /**
+     * Me
+     *
      * Get the authenticated User.
      *
      * @return \Illuminate\Http\JsonResponse
      */
     public function me()
     {
-        return response()->json(auth()->user());
+        return new UserResource(auth()->user());
     }
 
     /**
+     * Logout
+     *
      * Log the user out (Invalidate the token).
      *
      * @return \Illuminate\Http\JsonResponse
@@ -63,6 +68,8 @@ class AuthController extends Controller
     }
 
     /**
+     * Refresh
+     *
      * Refresh a token.
      *
      * @return \Illuminate\Http\JsonResponse
