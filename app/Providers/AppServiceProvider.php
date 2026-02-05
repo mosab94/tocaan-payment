@@ -7,6 +7,9 @@ use Illuminate\Support\ServiceProvider;
 use Dedoc\Scramble\Scramble;
 use Dedoc\Scramble\Support\Generator\OpenApi;
 use Dedoc\Scramble\Support\Generator\SecurityScheme;
+use Illuminate\Database\Schema\Blueprint;
+use Illuminate\Database\Schema\ForeignIdColumnDefinition;
+use Illuminate\Http\Resources\Json\JsonResource;
 
 class AppServiceProvider extends ServiceProvider
 {
@@ -29,5 +32,19 @@ class AppServiceProvider extends ServiceProvider
                     SecurityScheme::http('bearer', 'JWT')
                 );
             });
+
+        Blueprint::macro('tinyForeignId', function ($column) {
+            return $this->addColumnDefinition(new ForeignIdColumnDefinition($this, [
+                'type' => 'tinyInteger',
+                'name' => $column,
+                'autoIncrement' => false,
+                'unsigned' => true,
+            ]));
+        });
+        Blueprint::macro('tinyId', function ($column = 'id') {
+            return $this->tinyIncrements($column);
+        });
+
+        JsonResource::withoutWrapping();
     }
 }

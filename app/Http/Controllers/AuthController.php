@@ -5,13 +5,45 @@ namespace App\Http\Controllers;
 use App\Http\Controllers\Controller;
 use Illuminate\Http\Request;
 use App\Http\Resources\UserResource;
+use App\Models\User;
 
-/**
- * @group Authentication
- * * Magnage user JWT tokens.
- */
 class AuthController extends Controller
 {
+    /**
+     * Register
+     *
+     * Create new user and send JWT token.
+     *
+     * @unauthenticated
+     *
+     * @return \Illuminate\Http\JsonResponse
+     */
+    public function register(Request $request)
+    {
+        $validated = $request->validate([
+            /**
+             * @example "user"
+             */
+            'name' => 'required|string',
+            /**
+             * @example "user@example.com"
+             */
+            'email' => 'required|email|unique:users',
+            /**
+             * @example "password"
+             */
+            'password' => 'required|string',
+        ]);
+
+        $validated['password'] = bcrypt($validated['password']);
+
+        $user = User::create($validated);
+
+        $token = auth()->login($user);
+
+        return $this->respondWithToken($token);
+    }
+
     /**
      * Login
      *
