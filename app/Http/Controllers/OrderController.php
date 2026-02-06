@@ -38,19 +38,21 @@ class OrderController extends Controller
      */
     public function store(Request $request)
     {
-        $validated = $request->validate([
-            'items' => 'required|array|min:1',
-            'items.*.product_name' => 'required|string',
-            'items.*.quantity' => 'required|integer|min:1',
-            'items.*.price' => 'required|numeric|min:0',
-        ]);
+        $validated = fluent(
+            $request->validate([
+                'items' => 'required|array|min:1',
+                'items.*.product_name' => 'required|string',
+                'items.*.quantity' => 'required|integer|min:1',
+                'items.*.price' => 'required|numeric|min:0',
+            ])
+        );
 
         DB::transaction(function () use ($validated) {
             Order::create([
                 'user_id' => auth()->id(),
                 'order_status_id' => OrderStatusEnum::Pending->value
             ])
-                ->items()->createMany($validated['items']);
+                ->items()->createMany($validated->items);
         });
     }
 
@@ -59,20 +61,31 @@ class OrderController extends Controller
      * Update
      *
      * Update Order: Modify existing order details.
+     *
+     * @TODO: only if no payments are associated
      */
     public function update(Request $request, Order $order)
     {
         Gate::authorize('update', $order);
-        $validated = $request->validate([
-            'items' => 'required|array|min:1',
-            'items.*.product_name' => 'required|string',
-            'items.*.quantity' => 'required|integer|min:1',
-            'items.*.price' => 'required|numeric|min:0',
-        ]);
+        $validated = fluent(
+            $request->validate([
+                'status_id' => [Rule::enum(OrderStatusEnum::class)],
+                'items' => 'array|min:1',
+                'items.*.product_name' => 'required|string',
+                'items.*.quantity' => 'required|integer|min:1',
+                'items.*.price' => 'required|numeric|min:0',
+            ])
+        );
 
         DB::transaction(function () use ($order, $validated) {
-            $order->items()->delete();
-            $order->items()->createMany($validated['items']);
+            if ($validated->status_id) {
+                $order->update(['order_status_id' => $validated->status_id]);
+            }
+
+            if ($validated->items) {
+                $order->items()->delete();
+                $order->items()->createMany($validated->items);
+            }
         });
     }
 
