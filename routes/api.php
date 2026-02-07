@@ -1,9 +1,9 @@
 <?php
 
-use Illuminate\Http\Request;
-use Illuminate\Support\Facades\Route;
 use App\Http\Controllers\AuthController;
 use App\Http\Controllers\OrderController;
+use App\Http\Controllers\PaymentController;
+use Illuminate\Support\Facades\Route;
 
 Route::prefix('auth')
     ->group(function () {
@@ -18,4 +18,7 @@ Route::prefix('auth')
             });
     });
 
-Route::middleware('auth:api')->apiResource('orders', OrderController::class);
+Route::middleware('auth:api')->group(function () {
+    Route::apiResource('orders', OrderController::class);
+    Route::apiResource('payments', PaymentController::class)->only(['index', 'store', 'show']);
+});

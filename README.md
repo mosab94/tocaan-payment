@@ -1,59 +1,119 @@
-<p align="center"><a href="https://laravel.com" target="_blank"><img src="https://raw.githubusercontent.com/laravel/art/master/logo-lockup/5%20SVG/2%20CMYK/1%20Full%20Color/laravel-logolockup-cmyk-red.svg" width="400" alt="Laravel Logo"></a></p>
+# Tocaan E-commerce API
 
-<p align="center">
-<a href="https://github.com/laravel/framework/actions"><img src="https://github.com/laravel/framework/workflows/tests/badge.svg" alt="Build Status"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/dt/laravel/framework" alt="Total Downloads"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/v/laravel/framework" alt="Latest Stable Version"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/l/laravel/framework" alt="License"></a>
-</p>
+E-commerce backend focusing on order management and extensible payment processing.
 
-## About Laravel
+## Setup Instructions
 
-Laravel is a web application framework with expressive, elegant syntax. We believe development must be an enjoyable and creative experience to be truly fulfilling. Laravel takes the pain out of development by easing common tasks used in many web projects, such as:
+### Prerequisites
 
-- [Simple, fast routing engine](https://laravel.com/docs/routing).
-- [Powerful dependency injection container](https://laravel.com/docs/container).
-- Multiple back-ends for [session](https://laravel.com/docs/session) and [cache](https://laravel.com/docs/cache) storage.
-- Expressive, intuitive [database ORM](https://laravel.com/docs/eloquent).
-- Database agnostic [schema migrations](https://laravel.com/docs/migrations).
-- [Robust background job processing](https://laravel.com/docs/queues).
-- [Real-time event broadcasting](https://laravel.com/docs/broadcasting).
+- PHP 8.2 or higher
+- Composer
+- Node.js & NPM
 
-Laravel is accessible, powerful, and provides tools required for large, robust applications.
+### Installation Steps
 
-## Learning Laravel
+1.  **Clone the repository:**
 
-Laravel has the most extensive and thorough [documentation](https://laravel.com/docs) and video tutorial library of all modern web application frameworks, making it a breeze to get started with the framework. You can also check out [Laravel Learn](https://laravel.com/learn), where you will be guided through building a modern Laravel application.
+    ```bash
+    git clone <repository-url>
+    cd tocaan
+    ```
 
-If you don't feel like reading, [Laracasts](https://laracasts.com) can help. Laracasts contains thousands of video tutorials on a range of topics including Laravel, modern PHP, unit testing, and JavaScript. Boost your skills by digging into our comprehensive video library.
+2.  **Install dependencies:**
 
-## Laravel Sponsors
+    ```bash
+    composer install
+    npm install
+    ```
 
-We would like to extend our thanks to the following sponsors for funding Laravel development. If you are interested in becoming a sponsor, please visit the [Laravel Partners program](https://partners.laravel.com).
+3.  **Environment Setup:**
 
-### Premium Partners
+    ```bash
+    cp .env.example .env
+    php artisan key:generate
+    php artisan jwt:secret
+    ```
 
-- **[Vehikl](https://vehikl.com)**
-- **[Tighten Co.](https://tighten.co)**
-- **[Kirschbaum Development Group](https://kirschbaumdevelopment.com)**
-- **[64 Robots](https://64robots.com)**
-- **[Curotec](https://www.curotec.com/services/technologies/laravel)**
-- **[DevSquad](https://devsquad.com/hire-laravel-developers)**
-- **[Redberry](https://redberry.international/laravel-development)**
-- **[Active Logic](https://activelogic.com)**
+4.  **Database Configuration:**
+    The project is configured to use SQLite by default.
 
-## Contributing
+    ```bash
+    php artisan migrate --seed
+    ```
 
-Thank you for considering contributing to the Laravel framework! The contribution guide can be found in the [Laravel documentation](https://laravel.com/docs/contributions).
+    > [!NOTE]
+    > If the SQLite file is not automatically created by the `migrate` command, you can create it manually using `touch database/database.sqlite` and then run the migration command again.
 
-## Code of Conduct
+5.  **Start the Application:**
 
-In order to ensure that the Laravel community is welcoming to all, please review and abide by the [Code of Conduct](https://laravel.com/docs/contributions#code-of-conduct).
+    ```bash
+    composer run dev
+    ```
 
-## Security Vulnerabilities
+## API Documentation
 
-If you discover a security vulnerability within Laravel, please send an e-mail to Taylor Otwell via [taylor@laravel.com](mailto:taylor@laravel.com). All security vulnerabilities will be promptly addressed.
+The project uses [Scramble](https://scramble.dedoc.co/) for automated API documentation.
 
-## License
+- **Route:** `/docs/api`.
 
-The Laravel framework is open-sourced software licensed under the [MIT license](https://opensource.org/licenses/MIT).
+## Payment Gateway Extensibility
+
+The payment system is designed with the **Strategy Pattern** to allow easy integration of new payment methods without modifying core business logic.
+
+### How it works:
+
+1. **Interface:** Every gateway must implement the `App\Services\Payments\PaymentGatewayInterface`.
+2. **Implementation:** Specific gateways (e.g., `CreditCardGateway`, `PayPalGateway`) are located in `app/Services/Payments/Gateways`.
+3. **Manager:** The `PaymentGatewayManager` resolves the appropriate gateway based on the `PaymentMethodEnum`.
+
+### Adding a new Gateway:
+
+1. **Create the Gateway Class:**
+   Create a new class in `app/Services/Payments/Gateways` implementing `PaymentGatewayInterface`.
+
+    ```php
+    namespace App\Services\Payments\Gateways;
+
+    use App\Models\Order;
+    use App\Services\Payments\PaymentGatewayInterface;
+
+    class InstaPayGateway implements PaymentGatewayInterface
+    {
+        public function process(Order $order, float $amount): array
+        {
+            // Integration logic here
+
+            return [
+                'success' => true,
+                'transaction_id' => 'IP-'.uniqid(),
+                'error' => null,
+            ];
+        }
+    }
+    ```
+
+2. **Update the Enum:**
+   Add the new method to `App\Enums\PaymentMethodEnum`.
+
+    ```php
+    enum PaymentMethodEnum: int
+    {
+        case CreditCard = 1;
+        case PayPal = 2;
+        case InstaPay = 3; // Add this
+    }
+    ```
+
+3. **Register in Manager:**
+   Register the new gateway in the `getGateway` method of `PaymentGatewayManager`.
+    ```php
+    return match ($method) {
+        PaymentMethodEnum::CreditCard => new CreditCardGateway,
+        PaymentMethodEnum::PayPal => new PayPalGateway,
+        PaymentMethodEnum::InstaPay => new InstaPayGateway, // Add this
+    };
+    ```
+
+## Unit Testing (Pest)
+
+Run tests using `php artisan test`.

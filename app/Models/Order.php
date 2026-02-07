@@ -2,9 +2,9 @@
 
 namespace App\Models;
 
+use App\Enums\OrderStatusEnum;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
-use App\Enums\OrderStatusEnum;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 
@@ -17,7 +17,6 @@ class Order extends Model
         'user_id',
         'order_status_id',
     ];
-
 
     protected function casts(): array
     {
@@ -37,8 +36,8 @@ class Order extends Model
         return $this->hasMany(OrderItem::class);
     }
 
-    public function status(): BelongsTo
+    public function payments(): HasMany
     {
-        return $this->belongsTo(OrderStatus::class);
+        return $this->hasMany(Payment::class);
     }
 }

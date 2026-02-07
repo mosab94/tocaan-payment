@@ -15,7 +15,7 @@ return new class extends Migration
         Schema::create('orders', function (Blueprint $table) {
             $table->id();
             $table->foreignId('user_id')->constrained()->onDelete('restrict');
-            $table->tinyForeignId('order_status_id')->constrained()->onDelete('restrict')->default(OrderStatusEnum::Pending->value);
+            $table->tinyInteger('order_status_id')->unsigned()->default(OrderStatusEnum::Pending->value);
             $table->timestamps();
         });
     }
